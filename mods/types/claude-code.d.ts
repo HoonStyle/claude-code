@@ -6595,7 +6595,7 @@ declare module 'claude-code' {
        * // a file the engine attaches by itself comes by the door `attachment`
        * on("session.append", { door: ["tool-result", "attachment"] }, ($, e, n) =>
        *   n(scrub(e)))
-       * // a compaction typed in the terminal skips that door: mask the request too
+       * // a file sent with a picture keeps its text at that door: mask it here too
        * on("prompt.attachment", ($, e, n) => n({ ...e, text: redact(e.text) }))
        */
       'session.append': SessionAppendInput;
@@ -9762,6 +9762,7 @@ declare module 'claude-code' {
    * One function stands on every selected event (`next.event` says which),
    * under a matcher for the inputs it matches; a plugin's registrations nest
    * in order, first outermost; a repeat throws. Returns the Registration.
+   * No glob or negation hears `tool.run` or takes a `ui.key`: name each.
    *
    * A name this build does not know, or a glob that selects no event, refuses
    * the whole module. To span versions, state an `engines["claude-code"]` range
@@ -9769,6 +9770,10 @@ declare module 'claude-code' {
    * version that fits, up to five `<name>--v<version>` tags back), or hook a
    * glob such as `prompt.*` and test `next.event`. A call on `$` this build
    * lacks loads, and throws a TypeError where it is made: a try/catch takes it.
+   *
+   * A glob or negation hears `ui.key` only in a plugin the organization seats
+   * (`prepend`, `append`), for a key another hook names. Its `next.to` keeps
+   * the key from the tiers it passes; its own answer lets the key go on.
    *
    * @see HookBudget the time each hook has per dispatch (its own time: waits
    * on `next` and `$` are free), read live from `next.budget`
@@ -11896,8 +11901,8 @@ declare module 'claude-code' {
       /**
        * What the parts in `provides` run or start with, each under its part's name.
        * Text is as written, less provider tokens; `env` holds names, never values.
-       * Null wherever `provides` is, or where a list could be short. A report from
-       * an older CLI leaves it out.
+       * Null where a list could be short, and wherever `provides` is unless the
+       * target is a marketplace. A report from an older CLI leaves it out.
        */
       runs: {
           mcpServerEnv: readonly {
@@ -11907,6 +11912,10 @@ declare module 'claude-code' {
           mcpHeadersHelpers: readonly {
               name: string;
               command: string;
+          }[];
+          /** Each MCP bundle, named as in `provides`. It is not opened or fetched, so what it starts is not listed. */
+          mcpBundlesNotListed: readonly {
+              name: string;
           }[];
           lspServerEnv: readonly {
               name: string;
@@ -11930,6 +11939,15 @@ declare module 'claude-code' {
               option: string;
               default?: string | number | boolean | readonly string[];
               options?: readonly string[];
+          }[];
+          /** A marketplace's alone: what an entry holds that runs, were it the plugin's manifest. An entry with no row is left out. What a path or a source holds is not read, so each option shows under the entry's name too; one that a listed server takes in its env, headers, URL or settings shows there without its values. A bundle shows in `runs` alone. */
+          entries?: readonly {
+              name: string;
+              sourceCommand?: string;
+              headersHelper?: string;
+              pathsNotRead: readonly string[];
+              provides: Pick<PluginProvides, 'hooks' | 'mcpServers' | 'lspServers'>;
+              runs: Omit<NonNullable<PluginValidateReport['runs']>, 'entries'>;
           }[];
       } | null;
       /**
@@ -16366,9 +16384,6 @@ declare module 'claude-code' {
        * Rewritable: text blocks, a tool_result's `content` and `is_error`. Media
        * blocks may be dropped or moved, not changed or added. Thinking, tool_use,
        * unknown kinds and every tool_result's `tool_use_id` are put back.
-       *
-       * A prompt's text document is a text block (title, context, text, in
-       * `<pasted_content>` tags). Changed, it goes on as text.
        */
       content: ApiContentBlock[];
       /**
@@ -21171,8 +21186,8 @@ declare module 'claude-code' {
        * `anthropic/sources` is handed over only from the session's own relay to a
        * connector; `claude/plugins` is any server's own claim. A key over
        * 256 KiB is left out and named in the list under `"claude/omitted"`, and
-       * so is `claude/plugins` where a `tool.run` hook replaced the result, and
-       * each key where a `session.append` hook rewrote it.
+       * so is `claude/plugins` where a `tool.run` hook replaced the result, or
+       * a `session.append` hook rewrote it.
        *
        * Off by default. Absent on an error result, and when the server
        * addressed nothing; a subagent's transcript keeps at most 8 KiB.
@@ -21294,8 +21309,8 @@ declare module 'claude-code' {
        * `anthropic/sources` is handed over only from the session's own relay to a
        * connector; `claude/plugins` is any server's own claim. A key over
        * 256 KiB is left out and named in the list under `"claude/omitted"`, and
-       * so is `claude/plugins` where a `tool.run` hook replaced the result, and
-       * each key where a `session.append` hook rewrote it.
+       * so is `claude/plugins` where a `tool.run` hook replaced the result, or
+       * a `session.append` hook rewrote it.
        *
        * Off by default. Absent on an error result, and when the server
        * addressed nothing; a subagent's transcript keeps at most 8 KiB.
