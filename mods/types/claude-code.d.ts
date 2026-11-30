@@ -2736,6 +2736,12 @@ declare module 'claude-code' {
    */
   export type ContextCategory = {
       /**
+       * Which row this is (ContextCategoryId); can be absent where the breakdown
+       * comes from an engine on another machine that sends none, or sends one this
+       * build does not know.
+       */
+      id?: ContextCategoryId;
+      /**
        * The row's label as /context prints it.
        */
       name: string;
@@ -2759,6 +2765,14 @@ declare module 'claude-code' {
        */
       kind: ContextCategoryKind;
   };
+
+  /**
+   * Which breakdown row this is; match one row in particular on this, never on
+   * the row's `name`.
+   *
+   * A later engine may add values.
+   */
+  export type ContextCategoryId = 'system_prompt' | 'system_tools' | 'mcp_tools' | 'mcp_instructions' | 'mcp_tools_deferred' | 'system_tools_deferred' | 'custom_agents' | 'memory_files' | 'skills' | 'messages' | 'autocompact_buffer' | 'compact_buffer' | 'free_space';
 
   /**
    * What a breakdown row is; branch on this, never on the row's `name`.
@@ -5715,8 +5729,8 @@ declare module 'claude-code' {
        *   of its permission check: a plugin that loads during the call's ask
        *   misses that call. As at
        *   `tool.call`, a hook that may match a tool, even one that only passes
-       *   `next(e)` on, turns off for that tool what would carry its output past
-       *   the hook: the move to the background, a served call's live output,
+       *   `next(e)` on, turns off for that tool a web fetch's or web search's
+       *   move to the background, a served call's live output and
        *   Code Mode's wait for a stopped result. An answer of your own after
        *   `next(e)` drops what the tool sent beside its result (a skill's text
        *   and allowed tools); a limit it set, or a settings hook's stop, stays.
