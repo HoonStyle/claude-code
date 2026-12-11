@@ -1460,7 +1460,8 @@ declare module 'claude-code' {
        * It takes the rows the rest leaves, so set no height on it,
        * put nothing beside it, and keep the rest shorter than the pane. The wheel, the scroll keys and `$.ui.scroll`
        * move what it holds, and `ui.scroll` counts its rows alone. While it holds
-       * more than shows, a row under it counts the rest. One to a tree.
+       * more than shows, a row under it counts the rest, and a scrollbar shows on
+       * hover in its right padding, if it has any (3 is best). One to a tree.
        * Terminal only for now: other surfaces scroll the whole tree.
        *
        * Each Box around it ignores `height`, `minHeight`, `position`, `flexWrap` and
@@ -9426,10 +9427,12 @@ declare module 'claude-code' {
   } | {
       isAnswered: false;
       /**
-       * The model replied and its reply carried no text.
+       * The model replied and its reply carried no text to use.
        *
        * A completion whose content held no text block, or a fork answered
        * with a tool attempt alone (denied, as every fork tool is) or nothing.
+       * Also a completion under an applied `schema` whose JSON is cut and
+       * that ended at a stop reason this version does not know.
        *
        * @example
        * if (!r.isAnswered && r.reason === "empty-reply") $.ui.log("no words")
@@ -14366,6 +14369,8 @@ declare module 'claude-code' {
       /**
        * The proposed prompt: shown, not written; taking it puts it in the box
        * for editing. `next({ ...e, text })` proposes another.
+       *
+       * It shows without the code points a terminal draws as nothing.
        */
       text: string;
       /**
